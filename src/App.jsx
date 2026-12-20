@@ -282,7 +282,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center text-sm text-gray-400">
+      <div className="min-h-screen bg-white flex items-center justify-center text-sm text-gray-700">
         Cargando carta...
       </div>
     );
@@ -519,7 +519,7 @@ function ClientView({ localInfo, items, mesa }) {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <span className="text-[11px] font-semibold text-gray-300 text-center px-2">
+                        <span className="text-[11px] font-semibold text-gray-700 text-center px-2">
                           {localInfo.nombre}
                         </span>
                       )}
@@ -569,7 +569,7 @@ function ClientView({ localInfo, items, mesa }) {
                 >
                   <ArrowLeft className="w-4 h-4" />
                 </button>
-                <span className="text-xs font-semibold text-gray-400">
+                <span className="text-xs font-semibold text-gray-900">
                   {selectedItem.available ? t.available : t.soldOut}
                 </span>
               </div>
@@ -582,7 +582,7 @@ function ClientView({ localInfo, items, mesa }) {
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <span className="text-xs font-semibold text-gray-300">
+                  <span className="text-xs font-semibold text-gray-700">
                     {localInfo.nombre}
                   </span>
                 )}
@@ -649,7 +649,7 @@ function ClientView({ localInfo, items, mesa }) {
 
               <div className="flex-1 overflow-y-auto py-4 space-y-3">
                 {cartEntries.length === 0 ? (
-                  <p className="text-sm text-gray-400 text-center py-8">
+                  <p className="text-sm text-gray-700 text-center py-8">
                     {t.noteEmpty}
                   </p>
                 ) : (
@@ -946,7 +946,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <ImageIcon className="w-4 h-4 text-gray-300" />
+                      <ImageIcon className="w-4 h-4 text-gray-700" />
                     )}
                   </div>
                   <div className="min-w-0">
