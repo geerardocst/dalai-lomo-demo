@@ -846,8 +846,11 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
 
 
   
-  return (
-    <div className="min-h-screen bg-[#F7F8FA] text-[#111827] font-sans pb-16">
+return (
+  <div
+    className="min-h-screen bg-[#F7F8FA] text-[#111827] font-sans pb-16"
+    style={{ textAlign: "left" }}
+  >
       <header className="sticky top-0 z-20 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between gap-2">
   <h1 className="text-lg font-extrabold text-gray-900 truncate">
     Panel Admin · {localInfo?.name || "Mi Local"}
