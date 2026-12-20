@@ -751,6 +751,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     await refresh();
     setSaving(false);
   };
+  
 
   const saveItem = async (e) => {
     e.preventDefault();
@@ -791,6 +792,8 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     reader.readAsDataURL(file);
   };
 
+
+  
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-[#111827] font-sans pb-16">
       <header className="bg-white border-b border-gray-200 px-5 py-4 sticky top-0 z-20">
@@ -891,7 +894,7 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
 
         <div className="bg-white rounded-2xl p-5 border border-gray-200">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="font-bold text-sm">Platos ({items.length})</h2>
+            <h2 className="font-bold text-sm text-gray-900">Platos ({items.length})</h2>
             <div className="flex items-center gap-2">
               {items.length === 0 && (
                 <button
