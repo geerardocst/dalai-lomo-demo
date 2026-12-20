@@ -16,15 +16,16 @@ import {
   Check,
   Image as ImageIcon,
   ExternalLink,
+  UploadCloud,
 } from "lucide-react";
+import { supabase } from "./supabaseClient";
 
-const STORAGE_KEY = "dalai_lomo_menu_v2";
+const LOCAL_SLUG = "dalai-lomo";
 
 const INITIAL_LOCAL = {
+  slug: LOCAL_SLUG,
   nombre: "Dalai Lomo",
-  slug: "dalai-lomo",
   direccion: "Ramón Carnicer 95, Providencia",
-  horario: "Lun–Sáb 12:00–23:00 · Dom 13:00–22:00",
   accent: "#7FC241",
 };
 
@@ -37,9 +38,9 @@ const INITIAL_CATEGORIES = [
   { id: "promos", es: "Promociones", en: "Combos", pt: "Promoções" },
 ];
 
-const INITIAL_ITEMS = [
+const SEED_ITEMS = [
   {
-    id: 1,
+    local_slug: LOCAL_SLUG,
     cat: "lomos",
     name_es: "Lomito Italiano",
     name_en: "Italian Pork Loin",
@@ -53,7 +54,7 @@ const INITIAL_ITEMS = [
     image: "",
   },
   {
-    id: 2,
+    local_slug: LOCAL_SLUG,
     cat: "lomos",
     name_es: "Lomito Royal",
     name_en: "Royal Pork Loin",
@@ -67,7 +68,7 @@ const INITIAL_ITEMS = [
     image: "",
   },
   {
-    id: 3,
+    local_slug: LOCAL_SLUG,
     cat: "lomos",
     name_es: "Lomito Ranchero",
     name_en: "Ranchero Pork Loin",
@@ -81,35 +82,7 @@ const INITIAL_ITEMS = [
     image: "",
   },
   {
-    id: 4,
-    cat: "lomos",
-    name_es: "Lomito del Jefe",
-    name_en: "Boss Pork Loin",
-    name_pt: "Lombo do Chefe",
-    desc_es: "Queso cheddar, tocino, aros de cebolla y salsa BBQ.",
-    desc_en: "Cheddar cheese, bacon, onion rings and BBQ sauce.",
-    desc_pt: "Queijo cheddar, bacon, anéis de cebola e molho BBQ.",
-    price: 8600,
-    available: true,
-    featured: false,
-    image: "",
-  },
-  {
-    id: 5,
-    cat: "lomos",
-    name_es: "Lomito Favata",
-    name_en: "Favata Pork Loin",
-    name_pt: "Lombo Favata",
-    desc_es: "Queso cheddar, lechuga, tomate, mayonesa y jalapeño.",
-    desc_en: "Cheddar cheese, lettuce, tomato, mayo and jalapeño.",
-    desc_pt: "Queijo cheddar, alface, tomate, maionese e jalapeño.",
-    price: 8600,
-    available: true,
-    featured: false,
-    image: "",
-  },
-  {
-    id: 6,
+    local_slug: LOCAL_SLUG,
     cat: "churrascos",
     name_es: "Churrasco Italiano",
     name_en: "Italian Steak Sandwich",
@@ -123,21 +96,7 @@ const INITIAL_ITEMS = [
     image: "",
   },
   {
-    id: 7,
-    cat: "churrascos",
-    name_es: "Churrasco Venus",
-    name_en: "Venus Steak Sandwich",
-    name_pt: "Churrasco Venus",
-    desc_es: "Cebolla caramelizada, pimentón, pepinillos, cheddar y mayo.",
-    desc_en: "Caramelized onion, bell pepper, pickles, cheddar and mayo.",
-    desc_pt: "Cebola caramelizada, pimentão, picles, cheddar e maionese.",
-    price: 8600,
-    available: true,
-    featured: false,
-    image: "",
-  },
-  {
-    id: 8,
+    local_slug: LOCAL_SLUG,
     cat: "veggie",
     name_es: "Seitán Italiano",
     name_en: "Italian Seitan (Vegan)",
@@ -151,27 +110,13 @@ const INITIAL_ITEMS = [
     image: "",
   },
   {
-    id: 9,
-    cat: "veggie",
-    name_es: "H. Veg. Chacarera",
-    name_en: "Veggie Chacarera Burger",
-    name_pt: "Hambúrguer Veg. Chacarera",
-    desc_es: "Opción champiñón o berenjena con tomate, poroto verde y ají.",
-    desc_en: "Mushroom or eggplant patty with tomato, green beans and chili.",
-    desc_pt: "Cogumelo ou berinjela com tomate, vagem e pimenta.",
-    price: 8300,
-    available: true,
-    featured: false,
-    image: "",
-  },
-  {
-    id: 10,
+    local_slug: LOCAL_SLUG,
     cat: "acompanamientos",
     name_es: "Chorrillana Normal",
     name_en: "Classic Chorrillana",
     name_pt: "Chorrillana Clássica",
-    desc_es: "Dos hamburguesas a elección, champiñones, papas fritas, cebolla frita, huevos fritos, pan y mayo.",
-    desc_en: "Two patties of choice, mushrooms, fries, fried onions, fried eggs, bread and mayo.",
+    desc_es: "Dos hamburguesas, champiñones, papas fritas, cebolla frita, huevos fritos, pan y mayo.",
+    desc_en: "Two patties, mushrooms, fries, fried onions, fried eggs, bread and mayo.",
     desc_pt: "Dois hambúrgueres, cogumelos, batata frita, cebola frita, ovos fritos, pão e maionese.",
     price: 14700,
     available: true,
@@ -179,35 +124,7 @@ const INITIAL_ITEMS = [
     image: "",
   },
   {
-    id: 11,
-    cat: "acompanamientos",
-    name_es: "Papas Fritas Normal",
-    name_en: "Regular French Fries",
-    name_pt: "Batata Frita Média",
-    desc_es: "Porción crujiente ideal para compartir.",
-    desc_en: "Crispy portion ideal for sharing.",
-    desc_pt: "Porção crocante ideal para compartilhar.",
-    price: 5350,
-    available: true,
-    featured: false,
-    image: "",
-  },
-  {
-    id: 12,
-    cat: "acompanamientos",
-    name_es: "Empanada de Queso",
-    name_en: "Fried Cheese Empanada",
-    name_pt: "Empanada de Queijo",
-    desc_es: "Frita y rellena con queso derretido.",
-    desc_en: "Crispy fried pastry filled with melted cheese.",
-    desc_pt: "Massa frita crocante recheada com queijo derretido.",
-    price: 1700,
-    available: true,
-    featured: false,
-    image: "",
-  },
-  {
-    id: 13,
+    local_slug: LOCAL_SLUG,
     cat: "bebidas",
     name_es: "Shop Heineken 500 cc",
     name_en: "Heineken Draft 500 ml",
@@ -221,35 +138,7 @@ const INITIAL_ITEMS = [
     image: "",
   },
   {
-    id: 14,
-    cat: "bebidas",
-    name_es: "Pisco Sour",
-    name_en: "Pisco Sour",
-    name_pt: "Pisco Sour",
-    desc_es: "Clásico cóctel chileno con pisco, limón y goma.",
-    desc_en: "Classic Chilean cocktail with pisco, lime and syrup.",
-    desc_pt: "Clássico drink chileno com pisco, limão e xarope.",
-    price: 4500,
-    available: true,
-    featured: false,
-    image: "",
-  },
-  {
-    id: 15,
-    cat: "bebidas",
-    name_es: "Aperol Spritz",
-    name_en: "Aperol Spritz",
-    name_pt: "Aperol Spritz",
-    desc_es: "Aperol, espumante y toque de soda.",
-    desc_en: "Aperol, sparkling wine and a splash of soda.",
-    desc_pt: "Aperol, espumante e um toque de água com gás.",
-    price: 5090,
-    available: true,
-    featured: false,
-    image: "",
-  },
-  {
-    id: 16,
+    local_slug: LOCAL_SLUG,
     cat: "promos",
     name_es: "Lomito + Shop 500 cc",
     name_en: "Pork Loin + Draft 500 ml",
@@ -260,34 +149,6 @@ const INITIAL_ITEMS = [
     price: 10500,
     available: true,
     featured: true,
-    image: "",
-  },
-  {
-    id: 17,
-    cat: "promos",
-    name_es: "Papas para 2 + 2 Cervezas",
-    name_en: "Fries for 2 + 2 Beers",
-    name_pt: "Batata p/ 2 + 2 Cervejas",
-    desc_es: "Ideal para empezar la tarde en mesa.",
-    desc_en: "Perfect combo to start the evening.",
-    desc_pt: "Combo perfeito para começar a noite.",
-    price: 6580,
-    available: true,
-    featured: false,
-    image: "",
-  },
-  {
-    id: 18,
-    cat: "promos",
-    name_es: "2 Completos + Bebida",
-    name_en: "2 Chilean Hot Dogs + Drink",
-    name_pt: "2 Completos + Bebida",
-    desc_es: "Dos vienesas completas más bebida.",
-    desc_en: "Two classic loaded hot dogs plus a soft drink.",
-    desc_pt: "Dois cachorros-quentes completos mais bebida.",
-    price: 8400,
-    available: true,
-    featured: false,
     image: "",
   },
 ];
@@ -304,7 +165,6 @@ const UI = {
     table: "Mesa",
     noteTitle: "Nota al mesero",
     noteEmpty: "Agrega platos con el botón + para mostrarlos al garzón.",
-    add: "Agregar",
     totalEst: "Total estimado",
     clear: "Limpiar",
     showWaiter: "Muestra esta pantalla al garzón para pedir.",
@@ -321,7 +181,6 @@ const UI = {
     table: "Table",
     noteTitle: "Order note",
     noteEmpty: "Tap + on items to build a list to show your waiter.",
-    add: "Add",
     totalEst: "Estimated total",
     clear: "Clear",
     showWaiter: "Show this screen to your waiter to order.",
@@ -338,7 +197,6 @@ const UI = {
     table: "Mesa",
     noteTitle: "Nota ao garçom",
     noteEmpty: "Toque em + nos pratos para montar seu pedido visual.",
-    add: "Adicionar",
     totalEst: "Total estimado",
     clear: "Limpar",
     showWaiter: "Mostre esta tela ao garçom para fazer seu pedido.",
@@ -357,50 +215,78 @@ const formatCLP = (amount) =>
     style: "currency",
     currency: "CLP",
     maximumFractionDigits: 0,
-  }).format(amount);
+  }).format(amount || 0);
 
 export default function App() {
   const [pathname, setPathname] = useState(
     typeof window !== "undefined" ? window.location.pathname : "/"
   );
   const [searchParams, setSearchParams] = useState(
-    typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams()
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search)
+      : new URLSearchParams()
   );
 
   const isAdminRoute =
     pathname.startsWith("/admin") || searchParams.get("modo") === "admin";
   const mesa = searchParams.get("mesa");
 
-  const [localInfo, setLocalInfo] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      return saved?.localInfo || INITIAL_LOCAL;
-    } catch {
-      return INITIAL_LOCAL;
-    }
-  });
+  const [localInfo, setLocalInfo] = useState(INITIAL_LOCAL);
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const [items, setItems] = useState(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      return saved?.items || INITIAL_ITEMS;
-    } catch {
-      return INITIAL_ITEMS;
-    }
-  });
+  const fetchData = async () => {
+    const [{ data: localData }, { data: platosData }] = await Promise.all([
+      supabase.from("locales").select("*").eq("slug", LOCAL_SLUG).maybeSingle(),
+      supabase
+        .from("platos")
+        .select("*")
+        .eq("local_slug", LOCAL_SLUG)
+        .order("id", { ascending: true }),
+    ]);
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ localInfo, items }));
-  }, [localInfo, items]);
+    if (localData) setLocalInfo(localData);
+    if (platosData) setItems(platosData);
+    setLoading(false);
+  };
 
   useEffect(() => {
+    fetchData();
+
+    // Suscripción en tiempo real a cambios en Supabase
+    const channel = supabase
+      .channel("qr-eterno-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "platos" },
+        () => fetchData()
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "locales" },
+        () => fetchData()
+      )
+      .subscribe();
+
     const onPop = () => {
       setPathname(window.location.pathname);
       setSearchParams(new URLSearchParams(window.location.search));
     };
     window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+
+    return () => {
+      supabase.removeChannel(channel);
+      window.removeEventListener("popstate", onPop);
+    };
   }, []);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center text-sm text-gray-400">
+        Cargando carta...
+      </div>
+    );
+  }
 
   if (isAdminRoute) {
     return (
@@ -408,18 +294,12 @@ export default function App() {
         localInfo={localInfo}
         setLocalInfo={setLocalInfo}
         items={items}
-        setItems={setItems}
+        refresh={fetchData}
       />
     );
   }
 
-  return (
-    <ClientView
-      localInfo={localInfo}
-      items={items}
-      mesa={mesa}
-    />
-  );
+  return <ClientView localInfo={localInfo} items={items} mesa={mesa} />;
 }
 
 /* ==================== VISTA CLIENTE (QR PÚBLICO) ==================== */
@@ -473,13 +353,16 @@ function ClientView({ localInfo, items, mesa }) {
   }, [cart, items]);
 
   const cartCount = cartEntries.reduce((sum, e) => sum + e.qty, 0);
-  const cartTotal = cartEntries.reduce((sum, e) => sum + e.item.price * e.qty, 0);
+  const cartTotal = cartEntries.reduce(
+    (sum, e) => sum + e.item.price * e.qty,
+    0
+  );
 
   const updateQty = (id, delta) => {
-    setCart((prev) => {
-      const next = Math.max(0, (prev[id] || 0) + delta);
-      return { ...prev, [id]: next };
-    });
+    setCart((prev) => ({
+      ...prev,
+      [id]: Math.max(0, (prev[id] || 0) + delta),
+    }));
   };
 
   const toggleFav = (e, id) => {
@@ -490,7 +373,6 @@ function ClientView({ localInfo, items, mesa }) {
   return (
     <div className="min-h-screen bg-white text-[#111827] font-sans">
       <div className="mx-auto max-w-md min-h-screen bg-white pb-24">
-        {/* Header limpio */}
         <header className="sticky top-0 z-20 bg-white/95 backdrop-blur px-5 pt-4 pb-3 border-b border-gray-100">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -513,7 +395,6 @@ function ClientView({ localInfo, items, mesa }) {
             </div>
 
             <div className="flex items-center gap-1.5">
-              {/* Switch de idiomas con banderas */}
               <div className="flex items-center bg-[#F2F3F5] rounded-full p-0.5">
                 {FLAGS.map((f) => (
                   <button
@@ -531,7 +412,6 @@ function ClientView({ localInfo, items, mesa }) {
                 ))}
               </div>
 
-              {/* Botón Nota al Mesero */}
               <button
                 onClick={() => setShowNote(true)}
                 className="relative w-9 h-9 rounded-full bg-[#F2F3F5] flex items-center justify-center"
@@ -551,7 +431,6 @@ function ClientView({ localInfo, items, mesa }) {
           </div>
         </header>
 
-        {/* Título editorial */}
         <section className="px-5 pt-5 pb-3">
           <h1 className="text-[28px] leading-[1.12] tracking-tight font-normal text-[#111827]">
             {t.heroTop} <span className="font-extrabold">{t.heroSub}</span>
@@ -559,7 +438,6 @@ function ClientView({ localInfo, items, mesa }) {
           <p className="text-xs text-gray-400 mt-1.5">{localInfo.direccion}</p>
         </section>
 
-        {/* Buscador */}
         <section className="px-5 pb-4">
           <div className="flex items-center gap-2.5 bg-[#F2F3F5] rounded-2xl px-4 py-3">
             <Search className="w-4 h-4 text-gray-400 shrink-0" />
@@ -578,7 +456,6 @@ function ClientView({ localInfo, items, mesa }) {
           </div>
         </section>
 
-        {/* Categorías Pill */}
         <section className="px-5 pb-5 overflow-x-auto no-scrollbar">
           <div className="flex items-center gap-2 w-max">
             {[
@@ -606,7 +483,6 @@ function ClientView({ localInfo, items, mesa }) {
           </div>
         </section>
 
-        {/* Grid 2 columnas */}
         <section className="px-5">
           {filteredItems.length === 0 ? (
             <p className="text-center text-sm text-gray-400 py-12">
@@ -635,7 +511,6 @@ function ClientView({ localInfo, items, mesa }) {
                       />
                     </button>
 
-                    {/* Foto circular */}
                     <div className="mx-auto my-2 w-24 h-24 rounded-full bg-white shadow-sm overflow-hidden flex items-center justify-center border-2 border-white">
                       {item.image ? (
                         <img
@@ -684,10 +559,9 @@ function ClientView({ localInfo, items, mesa }) {
           )}
         </section>
 
-        {/* Modal Detalle */}
         {selectedItem && (
           <div className="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] p-6 animate-in">
+            <div className="w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] p-6">
               <div className="flex items-center justify-between mb-3">
                 <button
                   onClick={() => setSelectedItem(null)}
@@ -725,38 +599,34 @@ function ClientView({ localInfo, items, mesa }) {
                 <span className="text-2xl font-extrabold tabular-nums">
                   {formatCLP(selectedItem.price)}
                 </span>
-
-                <div className="flex items-center gap-2">
-                  <div className="flex items-center gap-2 bg-[#F2F3F5] rounded-full px-2 py-1">
-                    <button
-                      onClick={() => updateQty(selectedItem.id, -1)}
-                      className="w-7 h-7 rounded-full bg-white flex items-center justify-center"
-                    >
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                    <span className="text-sm font-bold w-5 text-center tabular-nums">
-                      {cart[selectedItem.id] || 0}
-                    </span>
-                    <button
-                      disabled={!selectedItem.available}
-                      onClick={() => updateQty(selectedItem.id, 1)}
-                      className="w-7 h-7 rounded-full text-white flex items-center justify-center disabled:bg-gray-300"
-                      style={
-                        selectedItem.available
-                          ? { backgroundColor: accent }
-                          : undefined
-                      }
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                <div className="flex items-center gap-2 bg-[#F2F3F5] rounded-full px-2 py-1">
+                  <button
+                    onClick={() => updateQty(selectedItem.id, -1)}
+                    className="w-7 h-7 rounded-full bg-white flex items-center justify-center"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="text-sm font-bold w-5 text-center tabular-nums">
+                    {cart[selectedItem.id] || 0}
+                  </span>
+                  <button
+                    disabled={!selectedItem.available}
+                    onClick={() => updateQty(selectedItem.id, 1)}
+                    className="w-7 h-7 rounded-full text-white flex items-center justify-center disabled:bg-gray-300"
+                    style={
+                      selectedItem.available
+                        ? { backgroundColor: accent }
+                        : undefined
+                    }
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               </div>
             </div>
           </div>
         )}
 
-        {/* Drawer Nota al Mesero */}
         {showNote && (
           <div className="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center">
             <div className="w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] p-6 max-h-[85vh] flex flex-col">
@@ -845,8 +715,10 @@ function ClientView({ localInfo, items, mesa }) {
 }
 
 /* ==================== PANEL ADMIN (/admin) ==================== */
-function AdminView({ localInfo, setLocalInfo, items, setItems }) {
+function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   const [editing, setEditing] = useState(null);
+  const [saving, setSaving] = useState(false);
+
   const publicUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/`
@@ -855,30 +727,58 @@ function AdminView({ localInfo, setLocalInfo, items, setItems }) {
     publicUrl
   )}`;
 
-  const toggleAvailable = (id) => {
-    setItems((prev) =>
-      prev.map((i) => (i.id === id ? { ...i, available: !i.available } : i))
-    );
+  const saveLocalField = async (patch) => {
+    setLocalInfo((prev) => ({ ...prev, ...patch }));
+    await supabase.from("locales").update(patch).eq("slug", LOCAL_SLUG);
   };
 
-  const deleteItem = (id) => {
-    setItems((prev) => prev.filter((i) => i.id !== id));
+  const toggleAvailable = async (item) => {
+    await supabase
+      .from("platos")
+      .update({ available: !item.available })
+      .eq("id", item.id);
+    refresh();
   };
 
-  const saveItem = (e) => {
+  const deleteItem = async (id) => {
+    await supabase.from("platos").delete().eq("id", id);
+    refresh();
+  };
+
+  const seedMenu = async () => {
+    setSaving(true);
+    await supabase.from("platos").insert(SEED_ITEMS);
+    await refresh();
+    setSaving(false);
+  };
+
+  const saveItem = async (e) => {
     e.preventDefault();
     if (!editing.name_es?.trim()) return;
+    setSaving(true);
+    const payload = {
+      local_slug: LOCAL_SLUG,
+      cat: editing.cat,
+      name_es: editing.name_es,
+      name_en: editing.name_en || "",
+      name_pt: editing.name_pt || "",
+      desc_es: editing.desc_es || "",
+      desc_en: editing.desc_en || "",
+      desc_pt: editing.desc_pt || "",
+      price: Number(editing.price) || 0,
+      available: editing.available ?? true,
+      featured: editing.featured ?? false,
+      image: editing.image || "",
+    };
+
     if (editing.id) {
-      setItems((prev) =>
-        prev.map((i) => (i.id === editing.id ? editing : i))
-      );
+      await supabase.from("platos").update(payload).eq("id", editing.id);
     } else {
-      setItems((prev) => [
-        { ...editing, id: Date.now() },
-        ...prev,
-      ]);
+      await supabase.from("platos").insert([payload]);
     }
     setEditing(null);
+    setSaving(false);
+    refresh();
   };
 
   const handleImageUpload = (e) => {
@@ -889,12 +789,6 @@ function AdminView({ localInfo, setLocalInfo, items, setItems }) {
       setEditing((prev) => ({ ...prev, image: reader.result }));
     };
     reader.readAsDataURL(file);
-  };
-
-  const restoreDefaults = () => {
-    setLocalInfo(INITIAL_LOCAL);
-    setItems(INITIAL_ITEMS);
-    localStorage.removeItem(STORAGE_KEY);
   };
 
   return (
@@ -912,33 +806,23 @@ function AdminView({ localInfo, setLocalInfo, items, setItems }) {
               <h1 className="font-extrabold text-base leading-tight">
                 Panel Admin · {localInfo.nombre}
               </h1>
-              <p className="text-xs text-gray-500">
-                Cambios guardados automáticamente en este navegador
+              <p className="text-xs text-emerald-600 font-medium">
+                Conectado en tiempo real a Supabase
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <a
-              href="/"
-              className="px-3.5 py-2 rounded-full bg-[#F2F3F5] text-xs font-semibold flex items-center gap-1.5"
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Ver carta cliente
-            </a>
-            <button
-              onClick={restoreDefaults}
-              className="px-3.5 py-2 rounded-full bg-[#F2F3F5] text-xs font-semibold flex items-center gap-1.5"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Restaurar
-            </button>
-          </div>
+          <a
+            href="/"
+            className="px-3.5 py-2 rounded-full bg-[#F2F3F5] text-xs font-semibold flex items-center gap-1.5"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            Ver carta cliente
+          </a>
         </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-5 py-6 space-y-6">
-        {/* Configuración y QR Eterno */}
         <div className="grid md:grid-cols-3 gap-5">
           <div className="md:col-span-2 bg-white rounded-2xl p-5 border border-gray-200 space-y-3">
             <h2 className="font-bold text-sm">Datos del local</h2>
@@ -947,9 +831,7 @@ function AdminView({ localInfo, setLocalInfo, items, setItems }) {
                 <span className="text-xs text-gray-500">Nombre</span>
                 <input
                   value={localInfo.nombre}
-                  onChange={(e) =>
-                    setLocalInfo((p) => ({ ...p, nombre: e.target.value }))
-                  }
+                  onChange={(e) => saveLocalField({ nombre: e.target.value })}
                   className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
                 />
               </label>
@@ -959,16 +841,12 @@ function AdminView({ localInfo, setLocalInfo, items, setItems }) {
                   <input
                     type="color"
                     value={localInfo.accent}
-                    onChange={(e) =>
-                      setLocalInfo((p) => ({ ...p, accent: e.target.value }))
-                    }
+                    onChange={(e) => saveLocalField({ accent: e.target.value })}
                     className="w-10 h-9 rounded-lg border-0 bg-transparent cursor-pointer"
                   />
                   <input
                     value={localInfo.accent}
-                    onChange={(e) =>
-                      setLocalInfo((p) => ({ ...p, accent: e.target.value }))
-                    }
+                    onChange={(e) => saveLocalField({ accent: e.target.value })}
                     className="flex-1 rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
                   />
                 </div>
@@ -977,10 +855,8 @@ function AdminView({ localInfo, setLocalInfo, items, setItems }) {
             <label className="block">
               <span className="text-xs text-gray-500">Dirección</span>
               <input
-                value={localInfo.direccion}
-                onChange={(e) =>
-                  setLocalInfo((p) => ({ ...p, direccion: e.target.value }))
-                }
+                value={localInfo.direccion || ""}
+                onChange={(e) => saveLocalField({ direccion: e.target.value })}
                 className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
               />
             </label>
@@ -1013,34 +889,43 @@ function AdminView({ localInfo, setLocalInfo, items, setItems }) {
           </div>
         </div>
 
-        {/* Lista de Platos */}
         <div className="bg-white rounded-2xl p-5 border border-gray-200">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-sm">
-              Platos ({items.length})
-            </h2>
-            <button
-              onClick={() =>
-                setEditing({
-                  cat: "lomos",
-                  name_es: "",
-                  name_en: "",
-                  name_pt: "",
-                  desc_es: "",
-                  desc_en: "",
-                  desc_pt: "",
-                  price: 8500,
-                  available: true,
-                  featured: false,
-                  image: "",
-                })
-              }
-              className="px-4 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-1.5"
-              style={{ backgroundColor: localInfo.accent }}
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Nuevo plato
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 className="font-bold text-sm">Platos ({items.length})</h2>
+            <div className="flex items-center gap-2">
+              {items.length === 0 && (
+                <button
+                  disabled={saving}
+                  onClick={seedMenu}
+                  className="px-4 py-2 rounded-full text-xs font-semibold bg-[#F2F3F5] text-[#111827] flex items-center gap-1.5"
+                >
+                  <UploadCloud className="w-3.5 h-3.5" />
+                  Cargar menú inicial a Supabase
+                </button>
+              )}
+              <button
+                onClick={() =>
+                  setEditing({
+                    cat: "lomos",
+                    name_es: "",
+                    name_en: "",
+                    name_pt: "",
+                    desc_es: "",
+                    desc_en: "",
+                    desc_pt: "",
+                    price: 8500,
+                    available: true,
+                    featured: false,
+                    image: "",
+                  })
+                }
+                className="px-4 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-1.5"
+                style={{ backgroundColor: localInfo.accent }}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Nuevo plato
+              </button>
+            </div>
           </div>
 
           <div className="space-y-2.5">
@@ -1071,7 +956,7 @@ function AdminView({ localInfo, setLocalInfo, items, setItems }) {
 
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => toggleAvailable(item.id)}
+                    onClick={() => toggleAvailable(item)}
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
                       item.available
                         ? "bg-emerald-100 text-emerald-700"
@@ -1099,7 +984,6 @@ function AdminView({ localInfo, setLocalInfo, items, setItems }) {
         </div>
       </main>
 
-      {/* Modal Edición */}
       {editing && (
         <div className="fixed inset-0 z-40 bg-black/40 flex items-center justify-center p-4">
           <form
@@ -1163,6 +1047,7 @@ function AdminView({ localInfo, setLocalInfo, items, setItems }) {
                 className="mt-1 w-full rounded-xl bg-[#F2F3F5] px-3 py-2 text-sm outline-none"
               />
             </label>
+
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="block">
                 <span className="text-xs text-gray-500">Nombre (EN)</span>
@@ -1228,11 +1113,12 @@ function AdminView({ localInfo, setLocalInfo, items, setItems }) {
               </button>
               <button
                 type="submit"
+                disabled={saving}
                 className="px-5 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-1.5"
                 style={{ backgroundColor: localInfo.accent }}
               >
                 <Check className="w-3.5 h-3.5" />
-                Guardar
+                {saving ? "Guardando..." : "Guardar"}
               </button>
             </div>
           </form>
