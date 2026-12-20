@@ -483,7 +483,7 @@ const handleStar = async (e, item) => {
         </section>
 
         <section className="px-5 py-2.5 text-sm whitespace-nowrap shrink-0">
-          <div className="flex gap-2.5 overflow-x-auto pb-1 pr-6">
+          <div className="flex gap-2.5 overflow-x-auto -mx-4 px-4 pb-2 pr-6">
             {[
               { id: "all", label: t.all },
               { id: "popular", label: t.popular },
@@ -560,12 +560,20 @@ const handleStar = async (e, item) => {
                     </div>
 {(() => {
   const votes = item.stars || 0;
-  // Parte en 4.3 y sube progresivamente hacia 5.0 con cada voto
-  const rating = Math.min(5.0, 4.3 + votes * 0.05).toFixed(1);
+  const rating = Math.min(5.0, 4.3 + votes * 0.05);
+  const fillPercent = (rating / 5) * 100;
   return (
     <div className="flex items-center justify-center gap-1 mt-1 text-xs font-semibold text-gray-700">
-      <span className="text-amber-400 tracking-tighter">★★★★★</span>
-      <span>{rating}</span>
+      <div className="relative inline-block leading-none tracking-tighter">
+        <span className="text-gray-300">★★★★★</span>
+        <span
+          className="absolute top-0 left-0 overflow-hidden whitespace-nowrap text-amber-400"
+          style={{ width: `${fillPercent}%` }}
+        >
+          ★★★★★
+        </span>
+      </div>
+      <span>{rating.toFixed(1)}</span>
     </div>
   );
 })()}
