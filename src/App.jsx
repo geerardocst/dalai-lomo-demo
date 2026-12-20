@@ -588,7 +588,7 @@ function ClientView({ localInfo, items, mesa }) {
                 )}
               </div>
 
-              <h2 className="text-xl font-extrabold text-center mt-2">
+              <h2 className="text-xl font-extrabold text-center mt-2 text-gray-900">
                 {getName(selectedItem)}
               </h2>
               <p className="text-sm text-gray-500 text-center mt-2 leading-relaxed">
