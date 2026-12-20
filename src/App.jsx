@@ -406,7 +406,7 @@ function ClientView({ localInfo, items, mesa }) {
                         : "text-gray-500"
                     }`}
                   >
-                    <span>{f.flag}</span>
+                    <span className="text-xl leading-none">{f.flag}</span>
                     <span className="hidden sm:inline">{f.label}</span>
                   </button>
                 ))}
