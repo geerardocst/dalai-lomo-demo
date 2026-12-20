@@ -482,8 +482,8 @@ const handleStar = async (e, item) => {
           </div>
         </section>
 
-        <section className="px-5 py-2.5 text-sm whitespace-nowrap shrink-0">
-          <div className="flex gap-2.5 overflow-x-auto -mx-4 px-4 pb-2 pr-6">
+        <section className="px-3 py-2.5 text-sm whitespace-nowrap shrink-0">
+          <div className="flex gap-2.5 overflow-x-auto -mx-3 px-6 pb-2 pr-6">
             {[
               { id: "all", label: t.all },
               { id: "popular", label: t.popular },
