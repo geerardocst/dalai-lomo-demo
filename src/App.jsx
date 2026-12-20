@@ -370,6 +370,32 @@ function ClientView({ localInfo, items, mesa }) {
     setFavorites((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const [starredIds, setStarredIds] = useState(() => {
+  try {
+    return JSON.parse(localStorage.getItem("starred_items") || "[]");
+  } catch {
+    return [];
+  }
+});
+
+const handleStar = async (e, item) => {
+  e.stopPropagation(); // evita abrir el detalle del plato al tocar la estrella
+  if (starredIds.includes(item.id)) return; // evita que vote 100 veces
+
+  const nextStars = (item.stars || 0) + 1;
+  const updated = [...starredIds, item.id];
+  setStarredIds(updated);
+  localStorage.setItem("starred_items", JSON.stringify(updated));
+
+  // Actualiza al instante en pantalla
+  setItems((prev) =>
+    prev.map((p) => (p.id === item.id ? { ...p, stars: nextStars } : p))
+  );
+
+  // Guarda en Supabase (se sincroniza en vivo con otros celulares)
+  await supabase.from("platos").update({ stars: nextStars }).eq("id", item.id);
+};
+
   return (
     <div className="min-h-screen bg-white text-[#111827] font-sans">
       <div className="mx-auto max-w-md min-h-screen bg-white pb-24">
@@ -504,11 +530,19 @@ function ClientView({ localInfo, items, mesa }) {
                       onClick={(e) => toggleFav(e, item.id)}
                       className="absolute top-2.5 right-2.5 z-10 w-7 h-7 rounded-full bg-white/80 flex items-center justify-center"
                     >
-                      <Heart
-                        className={`w-3.5 h-3.5 ${
-                          fav ? "fill-rose-500 text-rose-500" : "text-gray-500"
-                        }`}
-                      />
+                      <button
+  onClick={(e) => handleStar(e, item)}
+  className={`p-1.5 rounded-full transition ${
+    starredIds.includes(item.id)
+      ? "text-amber-500 scale-110"
+      : "text-gray-400 hover:text-amber-400"
+  }`}
+  title="Recomendar plato"
+>
+  <span className="text-lg leading-none">
+    {starredIds.includes(item.id) ? "★" : "☆"}
+  </span>
+</button>
                     </button>
 
                     <div className="mx-auto my-2 w-24 h-24 rounded-full bg-white shadow-sm overflow-hidden flex items-center justify-center border-2 border-white">
@@ -524,7 +558,12 @@ function ClientView({ localInfo, items, mesa }) {
                         </span>
                       )}
                     </div>
-
+<div className="flex items-center justify-center gap-1 mt-1 text-xs font-semibold text-gray-700">
+  <span className="text-amber-400 tracking-tighter">
+    {(item.stars || 0) > 0 ? "★★★★★" : "☆☆☆☆☆"}
+  </span>
+  <span>{item.stars || 0}</span>
+</div>
                     <div className="mt-1">
                       <h3 className="text-[13px] font-bold leading-snug line-clamp-2 min-h-[34px]">
                         {getName(item)}
