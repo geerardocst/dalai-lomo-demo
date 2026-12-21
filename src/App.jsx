@@ -600,7 +600,7 @@ function ClientView({ localInfo, items, mesa }) {
 
                       <div className="flex items-center justify-between mt-3">
                         <span className="text-[18px] font-black tabular-nums text-[#111827]">
-                          {formatCLP(item.price)}
+                          {formatPrice(item.price, lang)}
                         </span>
                         <button
                           type="button"
@@ -664,7 +664,7 @@ function ClientView({ localInfo, items, mesa }) {
 
               <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-100">
                 <span className="text-2xl font-black tabular-nums">
-                  {formatCLP(selectedItem.price)}
+                  {formatPrice(selectedItem.price, lang)}
                 </span>
                 <div className="flex items-center gap-2 bg-[#F2F3F5] rounded-full px-2 py-1">
                   <button
@@ -731,7 +731,7 @@ function ClientView({ localInfo, items, mesa }) {
                           {getName(item)}
                         </p>
                         <p className="text-xs text-gray-500 tabular-nums">
-                          {formatCLP(item.price)} × {qty}
+                          {formatPrice(item.price, lang)} × {qty}
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -762,15 +762,15 @@ function ClientView({ localInfo, items, mesa }) {
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-sm text-gray-500">{t.totalEst}</span>
                     <span className="text-xl font-extrabold tabular-nums">
-                      {formatCLP(cartTotal)}
+                      {formatPrice(cartTotal, lang)}
                     </span>
                   </div>
                   <p className="text-xs text-gray-400 mb-3">{t.showWaiter}</p>
                   {lang !== "es" && (
-  <p className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">
-    {t.currencyNote}
-  </p>
-)}
+                    <p className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">
+                      {t.currencyNote}
+                    </p>
+                  )}
                   <button
                     onClick={() => setCart({})}
                     className="w-full py-2.5 rounded-full bg-[#F2F3F5] text-sm font-semibold text-gray-700"
