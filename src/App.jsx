@@ -169,6 +169,7 @@ const UI = {
     clear: "Limpiar",
     showWaiter: "Muestra esta pantalla al garzón para pedir.",
     noResults: "No encontramos platos con esa búsqueda.",
+    currencyNote: "",
   },
   en: {
     heroTop: "Find The Best",
@@ -185,6 +186,7 @@ const UI = {
     clear: "Clear",
     showWaiter: "Show this screen to your waiter to order.",
     noResults: "No dishes match your search.",
+    currencyNote: "Prices in USD are approximate. Payment is charged in CLP.",
   },
   pt: {
     heroTop: "Encontre o Melhor",
@@ -201,6 +203,7 @@ const UI = {
     clear: "Limpar",
     showWaiter: "Mostre esta tela ao garçom para fazer seu pedido.",
     noResults: "Nenhum prato encontrado.",
+    currencyNote: "Valores em BRL são referenciais. A cobrança no local é em CLP.",
   },
 };
 
@@ -210,12 +213,30 @@ const FLAGS = [
   { code: "pt", label: "PT", flag: "🇧🇷" },
 ];
 
+const EXCHANGE_RATES = {
+  es: { rate: 1, currency: "CLP", locale: "es-CL", decimals: 0 },
+  en: { rate: 950, currency: "USD", locale: "en-US", decimals: 2 },
+  pt: { rate: 170, currency: "BRL", locale: "pt-BR", decimals: 2 },
+};
+
 const formatCLP = (amount) =>
   new Intl.NumberFormat("es-CL", {
     style: "currency",
     currency: "CLP",
     maximumFractionDigits: 0,
   }).format(amount || 0);
+
+const formatPrice = (amountCLP, lang = "es") => {
+  const cfg = EXCHANGE_RATES[lang] || EXCHANGE_RATES.es;
+  const converted = (amountCLP || 0) / cfg.rate;
+
+  return new Intl.NumberFormat(cfg.locale, {
+    style: "currency",
+    currency: cfg.currency,
+    minimumFractionDigits: cfg.decimals,
+    maximumFractionDigits: cfg.decimals,
+  }).format(converted);
+};
 
 export default function App() {
   const [pathname, setPathname] = useState(
@@ -745,6 +766,11 @@ function ClientView({ localInfo, items, mesa }) {
                     </span>
                   </div>
                   <p className="text-xs text-gray-400 mb-3">{t.showWaiter}</p>
+                  {lang !== "es" && (
+  <p className="text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">
+    {t.currencyNote}
+  </p>
+)}
                   <button
                     onClick={() => setCart({})}
                     className="w-full py-2.5 rounded-full bg-[#F2F3F5] text-sm font-semibold text-gray-700"
