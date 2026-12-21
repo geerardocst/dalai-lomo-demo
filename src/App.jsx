@@ -844,7 +844,99 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     reader.readAsDataURL(file);
   };
 
+const [session, setSession] = useState(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authLoading, setAuthLoading] = useState(true);
 
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setAuthLoading(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setAuthError("");
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) setAuthError("Correo o contraseña incorrectos.");
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+  };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F8FA] text-gray-600 font-semibold">
+        Verificando sesión...
+      </div>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F8FA] px-4">
+        <form
+          onSubmit={handleLogin}
+          className="w-full max-w-sm bg-white border border-gray-200 rounded-2xl p-6 shadow-sm space-y-4"
+          style={{ textAlign: "left" }}
+        >
+          <div>
+            <h1 className="text-xl font-black text-gray-900">Panel Admin</h1>
+            <p className="text-xs text-gray-500 mt-1">
+              Ingresa con tu correo y contraseña para editar tu carta.
+            </p>
+          </div>
+
+          {authError && (
+            <p className="text-xs font-semibold text-red-600 bg-red-50 px-3 py-2 rounded-lg">
+              {authError}
+            </p>
+          )}
+
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Correo</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@tulocal.cl"
+              className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-black"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-gray-700 mb-1">Contraseña</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full px-3 py-2.5 rounded-xl border border-gray-300 text-sm focus:outline-none focus:border-black"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="w-full py-3 rounded-xl bg-black text-white font-bold text-sm hover:bg-gray-800 transition"
+          >
+            Ingresar al panel
+          </button>
+        </form>
+      </div>
+    );
+  }
   
 return (
   <div
@@ -866,8 +958,14 @@ return (
       className="px-3 py-2 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition whitespace-nowrap"
     >
       Soporte
-    </a>
-
+    </a> 
+    
+          <button
+            onClick={handleLogout}
+            className="px-3 py-2 rounded-full bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition whitespace-nowrap"
+          >
+            Salir
+          </button>
     <a
       href={publicUrl}
       target="_blank"
