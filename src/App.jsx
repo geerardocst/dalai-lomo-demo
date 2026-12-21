@@ -497,7 +497,16 @@ function ClientView({ localInfo, items, mesa }) {
             )}
           </div>
         </section>
-
+{/* BANNER PROMOCIONAL (PLAN MARCA PRO) */}
+<section className="px-5 pb-3">
+  <div className="relative rounded-[22px] overflow-hidden shadow-sm border border-gray-100 bg-[#F2F3F5]">
+    <img
+      src="/banner-promo.jpg"
+      alt="Promoción destacada"
+      className="w-full h-36 sm:h-40 object-cover"
+    />
+  </div>
+</section>
         {/* CÁPSULAS AL BORDE + DESTACADOS PRIMERO */}
         <section className="py-2.5">
           <div className="flex gap-2.5 overflow-x-auto px-5 pb-2">
