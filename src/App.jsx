@@ -305,12 +305,19 @@ export default function App() {
 /* ==================== VISTA CLIENTE (QR PÚBLICO) ==================== */
 function ClientView({ localInfo, items, mesa }) {
   const [lang, setLang] = useState("es");
-  const [activeCat, setActiveCat] = useState("all");
+  const [activeCat, setActiveCat] = useState("popular");
   const [query, setQuery] = useState("");
-  const [favorites, setFavorites] = useState({});
   const [selectedItem, setSelectedItem] = useState(null);
   const [cart, setCart] = useState({});
   const [showNote, setShowNote] = useState(false);
+  const [starredIds, setStarredIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("starred_items") || "[]");
+    } catch {
+      return [];
+    }
+  });
+  const [localStarCounts, setLocalStarCounts] = useState({});
 
   const t = UI[lang];
   const accent = localInfo.accent || "#7FC241";
@@ -365,36 +372,20 @@ function ClientView({ localInfo, items, mesa }) {
     }));
   };
 
-  const toggleFav = (e, id) => {
+  const handleStar = async (e, item) => {
     e.stopPropagation();
-    setFavorites((prev) => ({ ...prev, [id]: !prev[id] }));
+    if (starredIds.includes(item.id)) return;
+
+    const currentVotes = localStarCounts[item.id] ?? item.stars ?? 0;
+    const nextStars = currentVotes + 1;
+
+    const updated = [...starredIds, item.id];
+    setStarredIds(updated);
+    setLocalStarCounts((prev) => ({ ...prev, [item.id]: nextStars }));
+    localStorage.setItem("starred_items", JSON.stringify(updated));
+
+    await supabase.from("platos").update({ stars: nextStars }).eq("id", item.id);
   };
-
-  const [starredIds, setStarredIds] = useState(() => {
-  try {
-    return JSON.parse(localStorage.getItem("starred_items") || "[]");
-  } catch {
-    return [];
-  }
-});
-
-const handleStar = async (e, item) => {
-  e.stopPropagation(); // evita abrir el detalle del plato al tocar la estrella
-  if (starredIds.includes(item.id)) return; // evita que vote 100 veces
-
-  const nextStars = (item.stars || 0) + 1;
-  const updated = [...starredIds, item.id];
-  setStarredIds(updated);
-  localStorage.setItem("starred_items", JSON.stringify(updated));
-
-  // Actualiza al instante en pantalla
-  setItems((prev) =>
-    prev.map((p) => (p.id === item.id ? { ...p, stars: nextStars } : p))
-  );
-
-  // Guarda en Supabase (se sincroniza en vivo con otros celulares)
-  await supabase.from("platos").update({ stars: nextStars }).eq("id", item.id);
-};
 
   return (
     <div className="min-h-screen bg-white text-[#111827] font-sans">
@@ -457,13 +448,17 @@ const handleStar = async (e, item) => {
           </div>
         </header>
 
-        <section className="px-5 pt-5 pb-3">
-          <h1 className="text-[28px] leading-[1.12] tracking-tight font-normal text-[#111827]">
-            {t.heroTop} <span className="font-extrabold">{t.heroSub}</span>
+        {/* TÍTULO EN 2 LÍNEAS */}
+        <section className="px-5 pt-5 pb-3 text-center">
+          <h1 className="text-[30px] leading-[1.12] tracking-tight font-normal text-[#111827]">
+            {t.heroTop}
+            <br />
+            <span className="font-extrabold">{t.heroSub}</span>
           </h1>
           <p className="text-xs text-gray-400 mt-1.5">{localInfo.direccion}</p>
         </section>
 
+        {/* BUSCADOR */}
         <section className="px-5 pb-4">
           <div className="flex items-center gap-2.5 bg-[#F2F3F5] rounded-2xl px-4 py-3">
             <Search className="w-4 h-4 text-gray-400 shrink-0" />
@@ -482,11 +477,12 @@ const handleStar = async (e, item) => {
           </div>
         </section>
 
-        <section className="px-3 py-2.5 text-sm whitespace-nowrap shrink-0">
-          <div className="flex gap-2.5 overflow-x-auto -mx-3 px-6 pb-2 pr-6">
+        {/* CÁPSULAS AL BORDE + DESTACADOS PRIMERO */}
+        <section className="py-2.5">
+          <div className="flex gap-2.5 overflow-x-auto px-5 pb-2">
             {[
-              { id: "all", label: t.all },
               { id: "popular", label: t.popular },
+              { id: "all", label: t.all },
               ...INITIAL_CATEGORIES.map((c) => ({
                 id: c.id,
                 label: c[lang] || c.es,
@@ -497,7 +493,7 @@ const handleStar = async (e, item) => {
                 <button
                   key={pill.id}
                   onClick={() => setActiveCat(pill.id)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition whitespace-nowrap ${
+                  className={`px-4 py-2 rounded-full text-sm font-bold transition whitespace-nowrap shrink-0 ${
                     active ? "text-white shadow-sm" : "bg-[#E5E7EB] text-[#374151]"
                   }`}
                   style={active ? { backgroundColor: accent } : undefined}
@@ -509,7 +505,8 @@ const handleStar = async (e, item) => {
           </div>
         </section>
 
-        <section className="px-5">
+        {/* GRILLA DE PLATOS */}
+        <section className="px-5 pt-2">
           {filteredItems.length === 0 ? (
             <p className="text-center text-sm text-gray-400 py-12">
               {t.noResults}
@@ -517,32 +514,32 @@ const handleStar = async (e, item) => {
           ) : (
             <div className="grid grid-cols-2 gap-3.5">
               {filteredItems.map((item) => {
-                const fav = !!favorites[item.id];
+                const isStarred = starredIds.includes(item.id);
+                const votes = localStarCounts[item.id] ?? item.stars ?? 0;
+                const rating = Math.min(5.0, 4.3 + votes * 0.05);
+                const fillPercent = (rating / 5) * 100;
+
                 return (
                   <article
                     key={item.id}
                     onClick={() => setSelectedItem(item)}
-                    className={`relative bg-[#F2F3F5] rounded-[24px] p-3 flex flex-col justify-between cursor-pointer transition active:scale-[0.98] ${
+                    className={`relative bg-[#F2F3F5] rounded-[24px] p-3.5 flex flex-col justify-between cursor-pointer transition active:scale-[0.98] ${
                       !item.available ? "opacity-60" : ""
                     }`}
                   >
                     <button
-                      onClick={(e) => toggleFav(e, item.id)}
-                      className="absolute top-2.5 right-2.5 z-10 w-7 h-7 rounded-full bg-white/80 flex items-center justify-center"
+                      type="button"
+                      onClick={(e) => handleStar(e, item)}
+                      className={`absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full bg-white/90 shadow-sm flex items-center justify-center transition ${
+                        isStarred
+                          ? "text-amber-500 scale-110"
+                          : "text-gray-400 hover:text-amber-400"
+                      }`}
+                      title="Recomendar plato"
                     >
-                      <button
-  onClick={(e) => handleStar(e, item)}
-  className={`p-1.5 rounded-full transition ${
-    starredIds.includes(item.id)
-      ? "text-amber-500 scale-110"
-      : "text-gray-400 hover:text-amber-400"
-  }`}
-  title="Recomendar plato"
->
-  <span className="text-lg leading-none">
-    {starredIds.includes(item.id) ? "★" : "☆"}
-  </span>
-</button>
+                      <span className="text-lg leading-none">
+                        {isStarred ? "★" : "☆"}
+                      </span>
                     </button>
 
                     <div className="mx-auto my-2 w-24 h-24 rounded-full bg-white shadow-sm overflow-hidden flex items-center justify-center border-2 border-white">
@@ -558,49 +555,45 @@ const handleStar = async (e, item) => {
                         </span>
                       )}
                     </div>
-{(() => {
-  const votes = item.stars || 0;
-  const rating = Math.min(5.0, 4.3 + votes * 0.05);
-  const fillPercent = (rating / 5) * 100;
-  return (
-    <div className="flex items-center justify-center gap-1 mt-1 text-xs font-semibold text-gray-700">
-      <div className="relative inline-block leading-none tracking-tighter">
-        <span className="text-gray-300">★★★★★</span>
-        <span
-          className="absolute top-0 left-0 overflow-hidden whitespace-nowrap text-amber-400"
-          style={{ width: `${fillPercent}%` }}
-        >
-          ★★★★★
-        </span>
-      </div>
-      <span>{rating.toFixed(1)}</span>
-    </div>
-  );
-})()}
-                    <div className="mt-1">
-                      <h3 className="text-[13px] font-bold leading-snug line-clamp-2 min-h-[34px]">
+
+                    <div className="flex items-center justify-center gap-1 mt-1 text-xs font-semibold text-gray-700">
+                      <div className="relative inline-block leading-none tracking-tighter">
+                        <span className="text-gray-300">★★★★★</span>
+                        <span
+                          className="absolute top-0 left-0 overflow-hidden whitespace-nowrap text-amber-400"
+                          style={{ width: `${fillPercent}%` }}
+                        >
+                          ★★★★★
+                        </span>
+                      </div>
+                      <span>{rating.toFixed(1)}</span>
+                    </div>
+
+                    <div className="mt-2">
+                      <h3 className="text-[16px] font-extrabold leading-snug line-clamp-2 min-h-[42px] text-[#111827]">
                         {getName(item)}
                       </h3>
-                      <p className="text-[11px] text-gray-500 line-clamp-1 mt-0.5">
+                      <p className="text-[13px] font-medium text-gray-500 line-clamp-1 mt-0.5">
                         {item.available ? t.available : t.soldOut}
                       </p>
 
-                      <div className="flex items-center justify-between mt-2.5">
-                        <span className="text-[13px] font-extrabold tabular-nums">
+                      <div className="flex items-center justify-between mt-3">
+                        <span className="text-[18px] font-black tabular-nums text-[#111827]">
                           {formatCLP(item.price)}
                         </span>
                         <button
+                          type="button"
                           disabled={!item.available}
                           onClick={(e) => {
                             e.stopPropagation();
                             updateQty(item.id, 1);
                           }}
-                          className="w-7 h-7 rounded-full text-white flex items-center justify-center shadow-sm disabled:bg-gray-300"
+                          className="w-9 h-9 rounded-full text-white flex items-center justify-center shadow-sm disabled:bg-gray-300"
                           style={
                             item.available ? { backgroundColor: accent } : undefined
                           }
                         >
-                          <Plus className="w-4 h-4" />
+                          <Plus className="w-5 h-5" />
                         </button>
                       </div>
                     </div>
@@ -611,6 +604,7 @@ const handleStar = async (e, item) => {
           )}
         </section>
 
+        {/* MODAL DETALLE PLATO */}
         {selectedItem && (
           <div className="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <div className="w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] p-6">
@@ -640,7 +634,7 @@ const handleStar = async (e, item) => {
                 )}
               </div>
 
-              <h2 className="text-xl font-extrabold text-center mt-2 text-gray-900">
+              <h2 className="text-2xl font-extrabold text-center mt-2 text-gray-900">
                 {getName(selectedItem)}
               </h2>
               <p className="text-sm text-gray-500 text-center mt-2 leading-relaxed">
@@ -648,30 +642,30 @@ const handleStar = async (e, item) => {
               </p>
 
               <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-100">
-                <span className="text-2xl font-extrabold tabular-nums">
+                <span className="text-2xl font-black tabular-nums">
                   {formatCLP(selectedItem.price)}
                 </span>
                 <div className="flex items-center gap-2 bg-[#F2F3F5] rounded-full px-2 py-1">
                   <button
                     onClick={() => updateQty(selectedItem.id, -1)}
-                    className="w-7 h-7 rounded-full bg-white flex items-center justify-center"
+                    className="w-8 h-8 rounded-full bg-white flex items-center justify-center"
                   >
-                    <Minus className="w-3.5 h-3.5" />
+                    <Minus className="w-4 h-4" />
                   </button>
-                  <span className="text-sm font-bold w-5 text-center tabular-nums">
+                  <span className="text-sm font-bold w-6 text-center tabular-nums">
                     {cart[selectedItem.id] || 0}
                   </span>
                   <button
                     disabled={!selectedItem.available}
                     onClick={() => updateQty(selectedItem.id, 1)}
-                    className="w-7 h-7 rounded-full text-white flex items-center justify-center disabled:bg-gray-300"
+                    className="w-8 h-8 rounded-full text-white flex items-center justify-center disabled:bg-gray-300"
                     style={
                       selectedItem.available
                         ? { backgroundColor: accent }
                         : undefined
                     }
                   >
-                    <Plus className="w-3.5 h-3.5" />
+                    <Plus className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -679,6 +673,7 @@ const handleStar = async (e, item) => {
           </div>
         )}
 
+        {/* MODAL NOTA AL MESERO */}
         {showNote && (
           <div className="fixed inset-0 z-40 bg-black/40 flex items-end sm:items-center justify-center">
             <div className="w-full max-w-md bg-white rounded-t-[28px] sm:rounded-[28px] p-6 max-h-[85vh] flex flex-col">
