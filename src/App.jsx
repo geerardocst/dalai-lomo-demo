@@ -771,14 +771,79 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [session, setSession] = useState(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authLoading, setAuthLoading] = useState(true);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setAuthLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
 
   const publicUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/`
-      : "https://dalai-lomo-demo.vercel.app/";
+      : "https://dalailomo.linajestudio.cl/";
+
   const qrImgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(
     publicUrl
   )}`;
+
+  // 1. Buscador corregido (fuera del if (!session) y usando item.cat)
+  const filteredItems = items.filter((item) => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (item.name_es || "").toLowerCase().includes(q) ||
+      (item.cat || "").toLowerCase().includes(q)
+    );
+  });
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setAuthError("");
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) setAuthError("Correo o contraseña incorrectos.");
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+  };
+
+  // 2. Descarga automática del QR en PNG
+  const handleDownloadQR = async (url, filename = "qr-menu.png") => {
+    try {
+      const response = await fetch(url);
+      const blob = await response.blob();
+      const blobUrl = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    } catch (error) {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  };
 
   const saveLocalField = async (patch) => {
     setLocalInfo((prev) => ({ ...prev, ...patch }));
@@ -804,7 +869,6 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     await refresh();
     setSaving(false);
   };
-  
 
   const saveItem = async (e) => {
     e.preventDefault();
@@ -845,36 +909,6 @@ function AdminView({ localInfo, setLocalInfo, items, refresh }) {
     reader.readAsDataURL(file);
   };
 
-const [session, setSession] = useState(null);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [authError, setAuthError] = useState("");
-  const [authLoading, setAuthLoading] = useState(true);
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setAuthLoading(false);
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const handleLogin = async (e) => {
-    e.preventDefault();
-    setAuthError("");
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setAuthError("Correo o contraseña incorrectos.");
-  };
-
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-  };
-
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F7F8FA] text-gray-600 font-semibold">
@@ -884,15 +918,6 @@ const [session, setSession] = useState(null);
   }
 
   if (!session) {
-const filteredItems = items.filter((item) => {
-  const q = searchTerm.trim().toLowerCase();
-  if (!q) return true;
-  return (
-    (item.name_es || "").toLowerCase().includes(q) ||
-    (item.category || "").toLowerCase().includes(q)
-  );
-});
-
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F7F8FA] px-4">
         <form
@@ -914,7 +939,9 @@ const filteredItems = items.filter((item) => {
           )}
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Correo</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">
+              Correo
+            </label>
             <input
               type="email"
               required
@@ -926,7 +953,9 @@ const filteredItems = items.filter((item) => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 mb-1">Contraseña</label>
+            <label className="block text-xs font-bold text-gray-700 mb-1">
+              Contraseña
+            </label>
             <input
               type="password"
               required
@@ -948,64 +977,47 @@ const filteredItems = items.filter((item) => {
     );
   }
 
-  const handleDownloadQR = async (qrUrl, filename = "qr-menu.png") => {
-  try {
-    const response = await fetch(qrUrl);
-    const blob = await response.blob();
-    const blobUrl = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = blobUrl;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-  } catch (error) {
-    // Respaldo por si hay bloqueo de red
-    window.open(qrUrl, "_blank", "noopener,noreferrer");
-  }
-};
-  
-return (
-  <div
-    className="min-h-screen bg-[#F7F8FA] text-[#111827] font-sans pb-16"
-    style={{ textAlign: "left" }}
-  >
-      <header className="sticky top-0 z-20 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between gap-2">
-  <h1 className="text-lg font-extrabold text-gray-900 truncate">
-    Panel Admin · {localInfo?.name || "Mi Local"}
-  </h1>
-
-  <div className="flex items-center gap-2 shrink-0">
-    <a
-      href={`https://wa.me/56939566653?text=${encodeURIComponent(
-        `Hola! Necesito ayuda con el panel admin de ${localInfo?.name || "mi carta digital"}.`
-      )}`}
-      target="_blank"
-      rel="noreferrer"
-      className="px-3 py-2 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition whitespace-nowrap"
+  return (
+    <div
+      className="min-h-screen bg-[#F7F8FA] text-[#111827] font-sans pb-16"
+      style={{ textAlign: "left" }}
     >
-      Soporte
-    </a> 
-    
+      <header className="sticky top-0 z-20 bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between gap-2">
+        <h1 className="text-lg font-extrabold text-gray-900 truncate">
+          Panel Admin · {localInfo?.nombre || "Mi Local"}
+        </h1>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <a
+            href={`https://wa.me/56939566653?text=${encodeURIComponent(
+              `Hola! Necesito ayuda con el panel admin de ${
+                localInfo?.nombre || "mi carta digital"
+              }.`
+            )}`}
+            target="_blank"
+            rel="noreferrer"
+            className="px-3 py-2 rounded-full bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold transition whitespace-nowrap"
+          >
+            Soporte
+          </a>
+
           <button
             onClick={handleLogout}
             className="px-3 py-2 rounded-full bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold transition whitespace-nowrap"
           >
             Salir
           </button>
-    <a
-      href={publicUrl}
-      target="_blank"
-      rel="noreferrer"
-      className="px-3 py-2 rounded-full bg-gray-100 text-gray-900 hover:bg-gray-200 text-xs font-bold transition whitespace-nowrap"
-    >
-      Ver carta cliente
-    </a>
-  </div>
-</header>
+
+          <a
+            href={publicUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="px-3 py-2 rounded-full bg-gray-100 text-gray-900 hover:bg-gray-200 text-xs font-bold transition whitespace-nowrap"
+          >
+            Ver carta cliente
+          </a>
+        </div>
+      </header>
 
       <main className="max-w-4xl mx-auto px-5 py-6 space-y-6">
         <div className="grid md:grid-cols-3 gap-5">
@@ -1061,23 +1073,29 @@ return (
               {publicUrl}
             </p>
             <button
-  type="button"
-  onClick={() =>
-    handleDownloadQR(
-      qrUrl,
-      `qr-${(localInfo?.name || "menu").toLowerCase().replace(/\s+/g, "-")}.png`
-    )
-  }
-  className="px-4 py-2.5 rounded-xl bg-black text-white text-xs font-bold hover:bg-gray-800 transition"
->
-  Descargar QR (PNG)
-</button>
+              type="button"
+              onClick={() =>
+                handleDownloadQR(
+                  qrImgUrl,
+                  `qr-${(localInfo?.nombre || "menu")
+                    .toLowerCase()
+                    .replace(/\s+/g, "-")}.png`
+                )
+              }
+              className="mt-3 px-4 py-2 rounded-full text-xs font-semibold text-white flex items-center gap-1.5"
+              style={{ backgroundColor: localInfo.accent }}
+            >
+              <Download className="w-3.5 h-3.5" />
+              Descargar QR (PNG)
+            </button>
           </div>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-gray-200">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="font-bold text-sm text-gray-900">Platos ({items.length})</h2>
+            <h2 className="font-bold text-sm text-gray-900">
+              Platos ({filteredItems.length})
+            </h2>
             <div className="flex items-center gap-2">
               {items.length === 0 && (
                 <button
@@ -1089,15 +1107,6 @@ return (
                   Cargar menú inicial a Supabase
                 </button>
               )}
-<div className="mb-4">
-  <input
-    type="search"
-    value={searchTerm}
-    onChange={(e) => setSearchTerm(e.target.value)}
-    placeholder="🔍 Buscar plato o categoría..."
-    className="w-full px-4 py-3 rounded-xl bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-black shadow-sm"
-  />
-</div>
 
               <button
                 onClick={() =>
@@ -1122,6 +1131,16 @@ return (
                 Nuevo plato
               </button>
             </div>
+          </div>
+
+          <div className="mb-4">
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="🔍 Buscar plato o categoría..."
+              className="w-full px-4 py-3 rounded-xl bg-white border border-gray-300 text-sm text-gray-900 focus:outline-none focus:border-black shadow-sm"
+            />
           </div>
 
           <div className="space-y-2.5">
